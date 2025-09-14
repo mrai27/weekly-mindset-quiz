@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Mindset Quiz</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #1e3a8a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      color: white;
+      overflow: hidden;
+    }
+    .quiz-box {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0px 4px 15px rgba(0,0,0,0.3);
+      text-align: center;
+      width: 340px;
+      transition: opacity 0.3s ease;
+      z-index: 2;
+    }
+    h2 {
+      font-size: 1.3rem;
+      font-weight: bold;
+    }
+    .option {
+      display: block;
+      margin: 10px 0;
+      padding: 10px;
+      border: 2px solid white;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+      background: transparent;
+      color: white;
+    }
+    .option:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .correct {
+      background-color: #22c55e !important;
+      border-color: #16a34a !important;
+      color: white !important;
+    }
+    .wrong {
+      background-color: #ef4444 !important;
+      border-color: #b91c1c !important;
+      color: white !important;
+    }
+    .reward {
+      font-size: 0.9rem;
+      margin-top: 5px;
+      font-style: italic;
+      color: #facc15;
+    }
+    .score-card {
+      margin-bottom: 10px;
+      font-weight: bold;
+      color: #fbbf24;
+    }
+    .restart-link {
+      display: inline-block;
+      margin-top: 10px;
+      text-decoration: none;
+      color: #60a5fa;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .restart-link:hover {
+      text-decoration: underline;
+    }
+    .burst {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10;
+    }
+    .particle {
+      position: absolute;
+      font-size: 24px;
+      animation: explode 1s ease-out forwards;
+    }
+    @keyframes explode {
+      0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+      100% { transform: translate(var(--x), var(--y)) scale(1.5); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-box">
+    <div class="score-card" id="score-card">Score: 0</div>
+    <h2 id="question"></h2>
+    <div id="options"></div>
+    <p id="feedback"></p>
+    <p id="reward"></p>
+  </div>
+
+  <!-- Reward sound -->
+  <audio id="reward-sound" preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2023/03/14/audio_c3f3d4f1b2.mp3?filename=short-success-sound-glockenspiel-treasure-video-game-235911.mp3" type="audio/mpeg">
+  </audio>
+  <!-- Wrong sound -->
+  <audio id="wrong-sound" preload="auto">
+    <source src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_69f8f7e5bb.mp3?filename=error-126627.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const quizData = [
+      { question: "What’s more important for success?", options: ["Talent", "Consistency", "Luck"], answer: 1 },
+      { question: "If you fail at something, what should you do?", options: ["Quit and try something new", "Learn from it and try again", "Blame the situation"], answer: 1 },
+      { question: "What’s the best time to start building good habits?", options: ["Tomorrow", "When you feel ready", "Right now"], answer: 2 },
+      { question: "What helps you stay motivated long term?", options: ["Big goals only", "Daily small wins", "Waiting for inspiration"], answer: 1 },
+      { question: "What’s the mindset of successful people?", options: ["Fixed mindset", "Growth mindset", "Lucky mindset"], answer: 1 }
+    ];
+
+    const rewardMessages = [
+      "🎉 Consistency wins over talent every time!",
+      "💡 Failure is the first step to success!",
+      "⏳ The best time is NOW!",
+      "🏆 Small wins build big success!",
+      "🚀 Growth mindset unlocks your potential!"
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+
+    function updateScore() {
+      document.getElementById('score-card').textContent = `Score: ${score}`;
+    }
+
+    function loadQuestion() {
+      const q = quizData[currentQuestion];
+      document.querySelector('.quiz-box').style.opacity = 0;
+      setTimeout(() => {
+        document.getElementById('question').textContent = q.question;
+        const optionsContainer = document.getElementById('options');
+        optionsContainer.innerHTML = '';
+        q.options.forEach((opt, index) => {
+          const btn = document.createElement('div');
+          btn.textContent = opt;
+          btn.classList.add('option');
+          btn.onclick = () => checkAnswer(index, btn);
+          optionsContainer.appendChild(btn);
+        });
+        document.getElementById('feedback').textContent = '';
+        document.getElementById('reward').textContent = '';
+        document.querySelector('.quiz-box').style.opacity = 1;
+      }, 300);
+    }
+
+    function checkAnswer(selectedIndex, button) {
+      const q = quizData[currentQuestion];
+      const buttons = document.querySelectorAll('.option');
+      buttons.forEach(btn => btn.onclick = null);
+
+      if (selectedIndex === q.answer) {
+        button.classList.add('correct');
+        document.getElementById('feedback').textContent = '✅ Correct!';
+        document.getElementById('reward').textContent = rewardMessages[currentQuestion];
+        score++;
+        updateScore();
+        playSound("reward-sound");
+        showBurstEffect();
+      } else {
+        button.classList.add('wrong');
+        document.getElementById('feedback').textContent = '❌ Wrong!';
+        playSound("wrong-sound");
+      }
+
+      setTimeout(() => {
+        currentQuestion++;
+        if (currentQuestion < quizData.length) {
+          loadQuestion();
+        } else {
+          showResult();
+        }
+      }, 2000);
+    }
+
+    function playSound(id) {
+      const sound = document.getElementById(id);
+      sound.currentTime = 0;
+      sound.play().catch(() => console.log("🔇 Browser blocked autoplay. Click first to allow sound."));
+    }
+
+    function showBurstEffect() {
+      const burst = document.createElement('div');
+      burst.classList.add('burst');
+      for (let i = 0; i < 12; i++) {
+        const particle = document.createElement('div');
+        particle.classList.add('particle');
+        particle.textContent = Math.random() > 0.5 ? "🌸" : "🌼";
+        const angle = (i / 12) * (2 * Math.PI);
+        const distance = 150 + Math.random() * 50;
+        const x = Math.cos(angle) * distance;
+        const y = Math.sin(angle) * distance;
+        particle.style.setProperty('--x', `${x}px`);
+        particle.style.setProperty('--y', `${y}px`);
+        burst.appendChild(particle);
+      }
+      document.body.appendChild(burst);
+      setTimeout(() => burst.remove(), 1200);
+    }
+
+    function showResult() {
+      const totalQuestions = quizData.length;
+      const resultMessage =
+        score === totalQuestions
+          ? "🏆 Perfect! You got all correct!"
+          : score >= totalQuestions / 2
+          ? "👍 Great job! Keep improving."
+          : "💡 Keep learning and try again!";
+      
+      document.querySelector('.quiz-box').innerHTML =
+        `<div class="score-card">Final Score: ${score}/${totalQuestions}</div>
+         <h2>🎉 Quiz Complete!</h2>
+         <p>${resultMessage}</p>
+         <a class="restart-link" onclick="restartQuiz()">🔄 Restart Quiz</a>`;
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      updateScore();
+      loadQuestion();
+    }
+
+    updateScore();
+    loadQuestion();
+  </script>
+</body>
+</html>
